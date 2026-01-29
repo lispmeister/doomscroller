@@ -1,116 +1,113 @@
-# Pairing Instructions:
+# Doomscroller
 
-* Verify that the blue LED can be seen blinking when looking into the USB-C connector. This indicates that the DoomScroller is in discovery/pairing mode with no active connection. If no light is seen, battery probably needs recharging. 
+A BLE scroll wheel peripheral for iOS devices. Uses a MagAlpha magnetic rotary encoder to send mouse scroll events via Bluetooth HID.
 
-	![AndrewMcCalipsVideo-Jun22024-ezgif com-crop](https://github.com/enderfusion/doomscroller/assets/18008735/13dc09b1-36b5-4126-853e-91fdfe486cd4)
+## Features
 
-* Swipe the magnet once over the back PCB lid. The hall sensor sits directly under the letter "C". This resets the board and puts the NRF chip into pairing mode
+- Bluetooth Low Energy HID mouse (scroll wheel only)
+- MagAlpha magnetic angle sensor with hardware low-pass filtering
+- Software noise filtering with moving averages and velocity deadzone
+- Works with iOS AssistiveTouch pointer support
 
- 	![image](https://github.com/enderfusion/doomscroller/assets/18008735/b828ad0d-6260-4293-a379-4f88b7064f22)
+## Hardware
 
-* Verify that the blue light can be seen in USB-C
+- **MCU**: Seeed XIAO nRF52840 Sense
+- **Sensor**: MPS MagAlpha magnetic rotary encoder (SPI)
+- **Interface**: Bluetooth Low Energy HID (Mouse)
 
-* Pair device on your Android / PC
+## Setup
 
-* *VERY IMPORTANT* Perform a second magnetic reset swipe. This is critical for Android to properly recognize the device. Eventually we'll move this into firmware...
+### Prerequisites
 
+Install the Arduino CLI or Arduino IDE with the following:
 
+1. **Add Seeed board support**
 
+   In Arduino IDE: Go to **File > Preferences**, add this URL to "Additional Boards Manager URLs":
+   ```
+   https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+   ```
 
+   Or with Arduino CLI:
+   ```bash
+   arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+   arduino-cli core update-index
+   arduino-cli core install Seeeduino:nrf52
+   ```
 
-<br/> 
-<br/> 
-<br/> 
-<br/> 
+2. **Install required libraries**
 
-## Troubleshooting and FAQ
+   In Arduino IDE: Open **Sketch > Include Library > Manage Libraries** and install:
+   - MagAlpha
+   - MovingAveragePlus
 
-### Not scrolling after pairing ###
-* Perform a magnetic reset on the back PCB before AND after pairing. 
+   Or with Arduino CLI:
+   ```bash
+   arduino-cli lib install MagAlpha MovingAveragePlus
+   ```
 
-### Device not working with iPhone: ###
-* You're out of luck until our cracked squad of software engineers
-  gets iOS functionality working. Talk to Andrew about getting store
-  credit or a return.
+3. **Install nrfutil** (required for flashing)
+   ```bash
+   pip3 install adafruit-nrfutil
+   ```
 
-  
-### Can I adjust scroll speed and responsiveness? ###
-* Absolutely! There are a set of user adjustable values in the top of
-  the main .ino file. Most important factors are scale and max
-  velocity. Suggested values are provided as a starting point.
-* The buffer lengths of the moving averages buffers can also be
-  adjusted. A shorter buffer will result in a more snappy response,
-  but will have more velocity ripple.
+### Build
 
-### It appears to be accidentally clicking 
-* This is the main bug I've been battling with the v0.1 firmware. It
-  happens mostly on Twitter, where the entire post is clickable. The
-  issue stems from using a single finger click and drag approach. If a
-  scroll event starts and stops within a 40px diameter on the screen,
-  the kernel registers it as a click instead of a scroll. This tends
-  to happen when the wheel is suddenly jolted. It is a balancing act
-  between a long moving average buffer to filter out these transients,
-  and the responsiveness of a short buffer. The ideal fix for this is
-  to implement a two finger HID event. the PC driver doesn't suffer
-  from this issue because its using the enhanced resolution scroll
-  wheel driver of the Microsoft surface dial.
+```bash
+arduino-cli compile -b Seeeduino:nrf52:xiaonRF52840Sense doomscroller
+```
 
-### Connection is laggy: ###
-* If there is latency and chunky feeling scroll action, there is a
-  chance that the Bluetooth pairing rate has been negotiated
-  incorrectly. BLE operates at a range of update rates, depending on
-  what the phone determines. I've noticed that if you're pairing while
-  the device is in idle mode, it can put it into a low rate mode which
-  results in chunky scrolling. Best practice is to perform a single
-  swipe magnetic swipe right before pairing
+### Flash
 
-### Entering Bootloader Mode: ###
-* Perform a double magnetic tap on the "C" letter of the PCB to enter
-  bootloader mode, mimicking a double-click of the onboard reset
-  switch. This will present the device as a removable USB drive for
-  firmware updates.
+1. Connect the Doomscroller via USB-C
+2. Find the serial port (e.g., `/dev/cu.usbmodem1101` on macOS, `COM3` on Windows)
+3. Upload:
+   ```bash
+   arduino-cli upload -b Seeeduino:nrf52:xiaonRF52840Sense -p /dev/cu.usbmodem1101 doomscroller
+   ```
 
-<br/> 
-<br/> 
-<br/> 
-<br/> 
+If upload fails with a DFU error, put the device in bootloader mode by double-tapping the reset button, then retry.
 
-# Flashing custom firmware
+## iOS Pairing
 
-## Step 1: Set Up the Seeed nRF52840 on Arduino IDE
-Install the Arduino IDE: Download from the official Arduino website.
+1. On your iPhone/iPad, go to **Settings > Accessibility > Touch**
+2. Enable **AssistiveTouch**
+3. Tap **Devices > Bluetooth Devices**
+4. Power on the Doomscroller (it starts advertising automatically)
+5. Select "Doomscroller" from the Bluetooth device list
 
-Add the Seeed Board to Arduino IDE:
+A circular pointer cursor will appear on screen when connected. This is normal behavior for iOS mouse input via AssistiveTouch.
 
-Go to File > Preferences, and insert this URL into "Additional Boards Manager URLs":
+## Adjusting Scroll Behavior
 
-	https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+Edit the tuning parameters at the top of `doomscroller.ino`:
 
-Navigate to Tools > Board > Boards Manager, search for "Seeed nRF52 Boards", and install it.
+```cpp
+const double SCROLL_THRESHOLD = 0.22;     // Min velocity to start scrolling (deadzone)
+const double SCROLL_VEL_MAX = 8.0;        // Max velocity cap
+const double SCROLL_SCALE = 11.0;         // Scroll speed gain factor
+const double SCROLL_BASE_DISTANCE = 3.0;  // Min pixels to scroll
+```
 
-Choose Tools> Board > Seeed nRF52 Boards > Seeed XIAO nRF52840 Sense
+## Troubleshooting
 
-You may also need to install adafruit-nrfutil:
+### Device not appearing in Bluetooth list
+- Check that the device is powered on
+- Reset the device and wait for it to start advertising
 
-    pip3 install adafruit-nrfutil
+### Not scrolling after pairing
+- Verify AssistiveTouch is enabled in Settings > Accessibility > Touch
+- Check that the device shows as connected in Devices > Bluetooth Devices
 
-## Step 2: Install Required Libraries
-MPS MagAlpha and MovingAveragePlus Libraries are needed.
+### Scroll direction is inverted
+- Go to **Settings > General > Trackpad & Mouse**
+- Toggle the "Natural Scrolling" setting
 
-Open Sketch > Include Library > Manage Libraries....
+### Upload fails with DFU error
+- Double-tap the reset button to enter bootloader mode
+- The device will appear as a USB drive
+- Retry the upload command
 
-Search and install "MPS MagAlpha" and "MovingAveragePlus".
+## License
 
-## Step 3: Set Debug Level
-
-Tools > Debug Level > Level 2 (Full Debug)
-
-## Step 4: Upload Code
-Connect the Doomscroller via USB C.  If the device isn't recognized as
-a COM port, perform a magnetic triggered reset by swiping a magnet
-across the back PCB before uploading your code.
-
-Usually the sketch starts running after flashing.  If it doesn't,
-perform a magnetic reset right afterwards.
-
-
+See LICENSE file.
