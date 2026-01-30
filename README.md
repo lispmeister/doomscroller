@@ -1,6 +1,8 @@
-# Doomscroller
+# Doomscroller (iOS/macOS Fork)
 
-A BLE scroll wheel peripheral for iOS devices. Uses a MagAlpha magnetic rotary encoder to send mouse scroll events via Bluetooth HID.
+A BLE scroll wheel peripheral for iOS and macOS devices. Uses a MagAlpha magnetic rotary encoder to send mouse scroll events via Bluetooth HID.
+
+> **Note:** This is a fork of the [original DOOMSCROLLER](https://github.com/Andrew-McCall/doomscroller) created by Andrew McCalip. This fork only supports iOS and macOS devices. For Android and Windows support, see the original repository.
 
 ## Features
 

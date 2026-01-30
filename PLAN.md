@@ -40,9 +40,51 @@ void scroll_iOS(int8_t wheel_delta) {
 
 ### Remaining Work
 
-1. Integrate rotary encoder hardware input
-2. Map encoder rotation to scroll delta
+1. ~~Integrate rotary encoder hardware input~~
+2. ~~Map encoder rotation to scroll delta~~
 3. Tune scroll sensitivity
+
+### Features to Port from Main Branch
+
+The following features exist in `main` but are missing from `feature/ios-support`. These are not platform-specific (Android/Windows) and should be ported:
+
+#### High Priority
+
+- [ ] **Idle Detection / Power Management**
+  - Idle state tracking (`isIdle`, `idleCounts`, `idleCheckInterval`)
+  - `idlecheck()` function to monitor rotation changes
+  - Auto-suspend after configurable timeout (default 30 seconds)
+  - `suspendLoop()` function for battery savings
+
+- [ ] **Connection Timeout Handling**
+  - 10-second connection timeout with LED feedback
+  - Auto-suspend if Bluetooth connection fails
+
+#### Medium Priority
+
+- [ ] **Acceleration-based Scrolling**
+  - Acceleration calculation and smoothing (`accAvg`, `accMovingAverage`)
+  - `scroll_acc` parameter for "flicking" behavior
+  - Use acceleration in scroll distance calculations
+
+- [ ] **Scroll Distance Averaging**
+  - `scrollAvg` moving average filter for consistent scroll speed
+  - `scroll_calcs()` function for pixel distance calculation
+
+- [ ] **Click Guard Logic**
+  - Protection against accidental taps when scroll movement is minimal
+  - Force minimum movement (>50px) before allowing finger lift
+
+#### Low Priority
+
+- [ ] **Verbose Telemetry Mode**
+  - `verbose_angle` flag for debug output
+  - Output: angle, velocity, acceleration, scroll distance, click state, idle events
+  - Designed for BetterSerialPlotter
+
+- [ ] **Back Button Flick Detection** (experimental)
+  - Detect fast backward flick for back navigation
+  - Hook for `mouse_back()` functionality
 
 ## Files
 
